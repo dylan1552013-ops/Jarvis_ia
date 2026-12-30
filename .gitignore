@@ -1,0 +1,14 @@
+# Entorno virtual y caché de Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Claves y archivos temporales
+.env
+*.mp3
+*.wav
+
+# Basura del sistema / editores
+Thumbs.db
+desktop.ini
