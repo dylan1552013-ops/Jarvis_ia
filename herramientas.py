@@ -1,6 +1,7 @@
 import datetime
 import platform
 import subprocess
+from ddgs import DDGS
 
 def obtener_fecha_y_hora() -> str:
     """Devuelve la fecha y la hora actual del sistema."""
@@ -29,24 +30,34 @@ def abrir_aplicacion(nombre_app: str) -> str:
     except Exception as e:
         return f"No se pudo abrir la aplicación: {e}"
 
-from ddgs import DDGS
-
-
 def buscar_en_la_web(consulta: str, max_resultados: int = 5) -> str:
-    """Busca información reciente en la web y devuelve un resumen con fuentes."""
+    """Busca información actualizada en internet y devuelve títulos, resúmenes y enlaces."""
     consulta = (consulta or "").strip()
     if not consulta:
-        return "Consulta vacía."
+        return "La consulta está vacía."
 
-    resultados = []
-    with DDGS() as ddgs:
-        for item in ddgs.text(consulta, max_results=max_resultados):
-            titulo = item.get("title", "Sin título")
-            enlace = item.get("href", "")
-            cuerpo = item.get("body", "")
-            resultados.append(f"- {titulo}\n  {cuerpo}\n  Fuente: {enlace}")
+    max_resultados = max(1, min(int(max_resultados), 8))
+    lineas = []
+
+    try:
+        with DDGS() as ddgs:
+            resultados = list(ddgs.text(consulta, max_results=max_resultados))
+    except Exception as e:
+        return f"Error al consultar la web: {e}"
 
     if not resultados:
-        return "No se encontraron resultados recientes."
+        return "No se encontraron resultados."
 
-    return "\n".join(resultados)
+    for i, item in enumerate(resultados, start=1):
+        if isinstance(item, str):
+            lineas.append(f"[{i}] {item.strip()}")
+            continue
+        if not isinstance(item, dict):
+            continue
+
+        titulo = (item.get("title") or "Sin título").strip()
+        cuerpo = (item.get("body") or "").strip()
+        enlace = (item.get("href") or "").strip()
+        lineas.append(f"[{i}] {titulo}\n    Resumen: {cuerpo}\n    Fuente: {enlace}")
+
+    return "\n".join(lineas) if lineas else "No se encontraron resultados útiles."

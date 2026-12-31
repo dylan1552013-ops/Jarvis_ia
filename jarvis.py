@@ -9,10 +9,31 @@ from google import genai
 from google.genai import types
 
 from herramientas import abrir_aplicacion, obtener_fecha_y_hora
+from herramientas import buscar_en_la_web
 
 load_dotenv()
 client = genai.Client()
 
+def responder_con_busqueda(pregunta: str, modelo: str = "gemini-2.5-flash") -> str:
+    config = types.GenerateContentConfig(
+        system_instruction=INSTRUCCIONES,
+        tools=[buscar_en_la_web],
+        temperature=0.3,
+    )
+
+    for intento in range(3):
+        try:
+            respuesta = cliente.models.generate_content(
+                model=modelo,
+                contents=pregunta,
+                config=config,
+            )
+            return (respuesta.text or "No pude generar una respuesta.").strip()
+        except APIError as e:
+            if getattr(e, "code", None) == 503 and intento < 2:
+                time.sleep(1.5 * (intento + 1))
+                continue
+            raise
 
 async def _generar_audio(texto: str, ruta_mp3: str):
     comunicador = edge_tts.Communicate(texto, voice="es-ES-AlvaroNeural")
