@@ -28,3 +28,25 @@ def abrir_aplicacion(nombre_app: str) -> str:
         return f"La aplicación '{nombre_app}' no está en la lista permitida."
     except Exception as e:
         return f"No se pudo abrir la aplicación: {e}"
+
+from ddgs import DDGS
+
+
+def buscar_en_la_web(consulta: str, max_resultados: int = 5) -> str:
+    """Busca información reciente en la web y devuelve un resumen con fuentes."""
+    consulta = (consulta or "").strip()
+    if not consulta:
+        return "Consulta vacía."
+
+    resultados = []
+    with DDGS() as ddgs:
+        for item in ddgs.text(consulta, max_results=max_resultados):
+            titulo = item.get("title", "Sin título")
+            enlace = item.get("href", "")
+            cuerpo = item.get("body", "")
+            resultados.append(f"- {titulo}\n  {cuerpo}\n  Fuente: {enlace}")
+
+    if not resultados:
+        return "No se encontraron resultados recientes."
+
+    return "\n".join(resultados)
